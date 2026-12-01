@@ -4,7 +4,7 @@ Production scripts for the **Grok Bot Video Studio** template: an end-to-end vid
 
 The Grok Bot template carries the profile, skills and routines. This repo carries the code those skills call. The template's setup skill fetches **one pinned tag/commit**, checks its hash, runs the tests, and installs into `/workspace/vstudio/`.
 
-**Version: 1.3.1** (see [VERSION](VERSION) and [CHANGELOG.md](CHANGELOG.md)). v1.3.1 is the current release and keeps the v1.3.0 Strobe ad tools. The template build with the Strobe ad video type requires grok-video-studio v1.3.0 or later; the previous build uses v1.2.0, template v10 requires v1.1.0 or later, and template v9 uses v1.0.0.
+**Version: 1.4.0** (see [VERSION](VERSION) and [CHANGELOG.md](CHANGELOG.md)). v1.4.0 adds `vstudio_reframe.py` (uncropped 9:16 / 1:1 blur-fill and 16:9 letterbox reframes) for the Local video (Imagination Studio) skill, and keeps the v1.3.1 first-run fixes and the v1.3.0 Strobe ad tools. The template build with the Local video skill requires grok-video-studio v1.4.0 or later; the build before it (Strobe ad, v1.3.1 first-run fixes) requires v1.3.1; the previous build uses v1.2.0, template v10 requires v1.1.0 or later, and template v9 uses v1.0.0.
 
 ## What's here
 | Script | Purpose |
@@ -19,6 +19,7 @@ The Grok Bot template carries the profile, skills and routines. This repo carrie
 | `vstudio_beats.py` | Beat detection and beat-aligned shot slots |
 | `vstudio_pack.py` | Character-pack validation, import screening, owner-likeness consent |
 | `vstudio_media.py` | Normalize one clip to an aspect (drops cover art), two-pass loudness, ffprobe helpers |
+| `vstudio_reframe.py` | Reframe a finished wide master without cropping: `vertical` (full-width center band, blurred darkened fill, 9:16 or 1:1) and `letterbox` (16:9 with black bars). 30 fps CFR, BT.709, audio re-encoded at the same level |
 | `vstudio_film_grade.py` | Film look (light/medium/strong): print the ffmpeg filter, or apply it to a file (audio copied untouched), plus a side-by-side compare still and a 2.39:1 letterbox head-room check. Letterbox defaults off on vertical frames |
 | `vstudio_strobe_cut.py` | Beat-synced strobe cutter: `plan` an EDL from a music info file and an asset manifest (cuts on every tick, holds on bass hits, waves, key-line holds, use cap with free variants, wave balancing, resolved or loop ending), `check` its rules, `render` with the wordmark, grain and AI end label (9:16, 16:9, 1:1; optional size cap for X) |
 | `vstudio_brand_frames.py` | Brand system from a name + one accent hex: auto black/white wordmark with halo, grain + halftone, message-frame layouts (swiss, terminal, type, statement, list, index) and textures, eye-line-safe composites, AI label, contact sheets |
@@ -69,6 +70,16 @@ python3 $B/vstudio_qa_tech.py loud.mp4 --aspect 9x16 --lufs -14 --max-true-peak 
 
 A no-scripts tag uses drawtext with `expansion=none` (captions in that fallback stay on the `subtitles` filter). Example: `drawtext=expansion=none:text='AI-generated':font=Sans:fontsize=h/40:fontcolor=white@0.85:box=1:boxcolor=black@0.4:x=w-tw-20:y=20`.
 
+## Reframe a wide master
+A 2.39:1 or other wide master should not be center-cropped for vertical. `vertical` keeps the whole frame at full width in the middle and fills above and below with a blurred, darkened copy. `letterbox` pads to 16:9. Title and end cards are re-laid out by hand for the narrow frame (keep text out of the top 12% and bottom 22%).
+
+```bash
+B=/workspace/vstudio/bin
+python3 $B/vstudio_reframe.py vertical master.mp4 master-9x16.mp4 --aspect 9x16 --fps 30 [--dim 0.6] [--blur 16]
+python3 $B/vstudio_reframe.py letterbox master.mp4 master-16x9.mp4
+python3 $B/vstudio_qa_tech.py master-9x16.mp4 --aspect 9x16 --lufs -16 --allow-silence
+```
+
 ## Install and test
 ```bash
 bash install.sh /workspace/vstudio         # scripts, kits, config, pinned Piper + voice and kit fonts (sha256-checked), Python deps
@@ -81,6 +92,7 @@ The full suite also runs Piper and faster-whisper. The whisper size defaults to 
 - The xAI video and TTS adapters are tested against the documented request/response shapes (mocked HTTP plus a real local HTTP server). **Live API verification is pending** until an owner runs a first call with their own key. The case-study kit's opt-in xAI TTS route was verified live while making the template v10 sample (11 cues).
 - The Piper voice test runs real TTS end to end and checks the transcript match (≥ 0.95).
 - The kit tests render frames for every layout, check figure provenance, client-permission and example-label gates, and build a Visual Kit (no network, no keys).
+- The reframe tests generate a colored master with edge markers and check that nothing is cropped, the fill is blurred and darker, frame count and CFR are exact, audio is kept, and the CLI reports errors (no network, no keys).
 - The strobe tests generate their own images, test clip and drum-and-bass track, check the cut rules and audio ending, and render a small end-to-end video (no network, no keys).
 
 ## License
