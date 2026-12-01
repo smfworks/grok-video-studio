@@ -57,12 +57,13 @@ def vertical(src, dst, aspect="9x16", fps=30, dim=0.6, blur=16.0):
         raise ValueError(f"source {sw}x{sh} is already as tall as {aspect}; use vstudio_media.py normalize")
     y = (H - band) // 2 // 2 * 2
     small_w, small_h = _even(W / 4), _even(H / 4)
-    fc = (f"[0:V:0]split=2[fg][bg];"
+    # fps before overlay: a trailing fps filter drops the last CFR frame.
+    fc = (f"[0:V:0]fps={fps},split=2[fg][bg];"
           f"[bg]scale={small_w}:{small_h}:flags=fast_bilinear,gblur=sigma={blur / 4:g},"
           f"scale={W}:{H}:flags=bilinear,eq=saturation=0.6,"
           f"colorchannelmixer=rr={1 - dim:g}:gg={1 - dim:g}:bb={1 - dim:g},setsar=1[bg2];"
           f"[fg]scale={W}:{band}:flags=lanczos,setsar=1[fg2];"
-          f"[bg2][fg2]overlay=0:{y},fps={fps},setsar=1,format=yuv420p[v]")
+          f"[bg2][fg2]overlay=0:{y},setsar=1,format=yuv420p[v]")
     cmd = ["ffmpeg", "-y", "-hide_banner", "-nostats", "-v", "error", "-i", str(src),
            "-filter_complex", fc, "-map", "[v]"]
     if info["audio"]:
