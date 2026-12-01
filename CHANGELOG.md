@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0 (2026-12-01)
+Required by the Grok Bot Video Studio template build that adds the **Local video (Imagination Studio + Slate)** skill (`vstudio-imagination-studio`). One new code-only tool: 0 AI generations, no network, no downloads. Nothing in the existing scripts, kits, installer, requirements or CI changed; install.sh already copies every `scripts/*.py`.
+
+### Added
+- **Reframe** (`scripts/vstudio_reframe.py`):
+  - `vertical IN OUT [--aspect 9x16|1x1] [--fps 30] [--dim 0.6] [--blur 16]` scales the master to the full output width, centers it in a band, and fills the rest of the frame with a blurred, darkened copy of the same footage. A 2.39:1 master keeps every pixel. A source already as tall as the target is rejected with a pointer to `vstudio_media.py normalize`.
+  - `letterbox IN OUT [--aspect 16x9] [--fps 30]` fits the master inside the aspect with black bars, uncropped.
+  - Both write H.264 yuv420p tagged BT.709 at a constant frame rate (every source frame kept at the same rate), SAR 1:1, and re-encode the first audio stream as 48 kHz stereo AAC at the same level (a file with no audio keeps no audio stream).
+- `tests/test_reframe.py` (9 tests): colored master with white edge columns, so any crop fails; exact size, 30/1 fps and frame count; BT.709 tag; audio kept at 48 kHz; fill is darker than the band but not black and has no hard edges; `--dim` range and effect; no-audio master; tall-source rejection; square aspect; letterbox bars and full width; CLI JSON and error exit code. All fixtures are generated in code.
+
 ## 1.3.1 (2026-11-27)
 First-run fixes for the Grok Bot Video Studio template. No model pins, kit assets, pricing, or budget rules changed.
 
